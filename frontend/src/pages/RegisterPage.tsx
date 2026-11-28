@@ -29,9 +29,13 @@ export default function RegisterPage() {
     });
   };
 
-  const handleGoogleLogin = () => {
-    window.location.href = "https://api.solvhub.fr/oauth2/authorization/google";
-  };
+ const backendBaseUrl = (
+  import.meta.env.VITE_API_URL || "http://localhost:8080/api"
+).replace(/\/api\/?$/, "");
+
+const handleGoogleLogin = () => {
+  window.location.href = `${backendBaseUrl}/oauth2/authorization/google`;
+};
 
   if (data) {
     return (
