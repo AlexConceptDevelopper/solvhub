@@ -114,7 +114,12 @@ export default function Footer() {
               <a href="/cgu" className="text-slate-600 hover:text-blue-600 transition">CGU</a>
               <a href="/legal" className="text-slate-600 hover:text-blue-600 transition">Mentions légales</a>
               <a href="/privacy" className="text-slate-600 hover:text-blue-600 transition">Confidentialité</a>
-              <a href="/problems" className="text-blue-600 font-semibold hover:underline pt-2">Explorer les pannes →</a>
+              <Link to="/problems" className="text-blue-600 font-semibold hover:underline pt-2">
+                Explorer les pannes →
+              </Link>
+              <Link to="/tips" className="text-blue-600 font-semibold hover:underline pt-1">
+                Découvrir les astuces →
+              </Link>
             </div>
 
             {/* Réseaux sociaux */}

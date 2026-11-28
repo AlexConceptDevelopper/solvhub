@@ -1,8 +1,11 @@
 import RecentProblems from "../components/RecentProblems";
+import TipCard from "../components/TipCard";
 import { Link, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import type { Category } from "../types/category";
+import type { Tip } from "../types/tip";
 import { getCategoriesWithCount } from "../api/category.api";
+import { getAllPublishedTips, markTipAsHelpful } from "../api/tips";
 import { useEffect, useState, type FormEvent } from "react";
 import useAsync from "../hooks/useAsync";
 
@@ -11,6 +14,7 @@ export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState("");
 
   const [categories, setCategories] = useState<Category[]>([]);
+  const [latestTips, setLatestTips] = useState<Tip[]>([]);
   const { execute } = useAsync<Category[]>();
 
   useEffect(() => {
@@ -26,10 +30,42 @@ export default function HomePage() {
     loadCategories();
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadLatestTips = async () => {
+      try {
+        const tips = await getAllPublishedTips();
+        if (!cancelled && Array.isArray(tips)) {
+          setLatestTips(tips.slice(0, 3));
+        }
+      } catch {
+        // Silencieux sur la home si aucune astuce ou erreur réseau passagère
+      }
+    };
+
+    loadLatestTips();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const handleSearch = (e: FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
     navigate(`/problems?search=${encodeURIComponent(searchQuery)}`);
+  };
+
+  const handleMarkTipHelpful = async (idTip: number) => {
+    try {
+      const updated = await markTipAsHelpful(idTip);
+      setLatestTips((prev) =>
+        prev.map((item) => (item.idTip === idTip ? updated : item)),
+      );
+    } catch {
+      // Ignoré silencieusement sur la home
+    }
   };
 
   const currentUrl = window.location.href;
@@ -168,6 +204,15 @@ export default function HomePage() {
               >
                 + Poser un problème
               </Link>
+
+              <span className="text-slate-300">•</span>
+
+              <Link
+                to="/tips"
+                className="text-xs font-semibold text-slate-600 hover:text-blue-600 transition-colors"
+              >
+                Découvrir les astuces
+              </Link>
             </div>
           </div>
         </section>
@@ -252,6 +297,86 @@ export default function HomePage() {
             </Link>
           </div>
         </section>
+
+        {/* NOUVEAU PILIER : DERNIÈRES ASTUCES & BONS RÉFLEXES */}
+        {latestTips.length > 0 && (
+          <section
+            className="
+              bg-slate-50/80
+              border
+              border-slate-100
+              rounded-3xl
+              p-6
+              md:p-10
+              shadow-sm
+            "
+          >
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+              <div className="max-w-xl">
+                <span className="text-xs font-bold uppercase tracking-widest text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
+                  Nouveau • Prévention & Raccourcis
+                </span>
+                <h2 className="text-2xl md:text-3xl font-black tracking-tight text-slate-900 mt-3">
+                  Dernières astuces partagées
+                </h2>
+                <p className="text-slate-500 text-sm md:text-base mt-2">
+                  Conseils pratiques et retours terrain pour éviter les pannes et gagner du temps.
+                </p>
+              </div>
+
+              <Link
+                to="/tips/new"
+                className="text-xs font-bold text-blue-600 hover:underline shrink-0"
+              >
+                + Partager une astuce
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {latestTips.map((tip) => (
+                <TipCard
+                  key={tip.idTip}
+                  tip={tip}
+                  onSelect={(selected) => navigate(`/tips/${selected.slug}`)}
+                  onMarkHelpful={handleMarkTipHelpful}
+                />
+              ))}
+            </div>
+
+            <div className="flex justify-center mt-10">
+              <Link
+                to="/tips"
+                className="
+                  text-sm
+                  font-bold
+                  text-slate-700
+                  hover:text-blue-600
+                  flex
+                  items-center
+                  gap-1.5
+                  group
+                  cursor-pointer
+                  bg-white
+                  border
+                  border-slate-200
+                  px-5
+                  py-2.5
+                  rounded-xl
+                  shadow-xs
+                  hover:border-blue-200
+                  hover:bg-blue-50/20
+                  hover:shadow-sm
+                  transition-all
+                "
+              >
+                Toutes les astuces{" "}
+                <span className="transform group-hover:translate-x-1 transition-transform">
+                  →
+                </span>
+              </Link>
+            </div>
+          </section>
+        )}
 
         {/* CATEGORIES POPULAIRES */}
         <section

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import com.solvhub.dto.AuthResponseDTO;
 import com.solvhub.dto.LoginDTO;
 import com.solvhub.dto.RegisterDTO;
+import com.solvhub.enums.Role;
 import com.solvhub.exception.ResourceNotFoundException;
 import com.solvhub.model.User;
 import com.solvhub.repository.global.UserRepository;
@@ -48,7 +49,7 @@ public class AuthService {
         user.setEmail(dto.getEmail());
         user.setPasswordHash(passwordEncoder.encode(dto.getPassword()));
         user.setChecked(false);
-        user.setRole("USER");
+        user.setRole(Role.USER);
         user.setVerificationToken(UUID.randomUUID().toString());
         user.setVerificationTokenExpiry(Instant.now().plusSeconds(86400)); // 24h
 
@@ -58,16 +59,13 @@ public class AuthService {
     }
 
     public void verifyEmail(String token) {
-        // 1. On cherche l'utilisateur par le token
         User user = userRepository.findByVerificationToken(token)
                 .orElseThrow(() -> new IllegalArgumentException("Token invalide ou déjà utilisé."));
 
-        // 2. Vérification de l'expiration
         if (user.getVerificationTokenExpiry().isBefore(Instant.now())) {
             throw new IllegalArgumentException("Le token de vérification a expiré.");
         }
 
-        // 3. Si tout est bon, on valide
         user.setChecked(true);
         user.setVerificationToken(null);
         user.setVerificationTokenExpiry(null);
@@ -88,27 +86,26 @@ public class AuthService {
             throw new IllegalStateException("Veuillez vérifier votre email avant de vous connecter");
         }
 
-        // On génère le token en incluant le rôle
-        String token = jwtUtil.generateToken(user.getIdUsers(), user.getEmail(), user.getRole());
+        String roleName = user.getRole() != null ? user.getRole().name() : Role.USER.name();
+        String token = jwtUtil.generateToken(user.getIdUsers(), user.getEmail(), roleName);
 
-        // La parenthèse de fermeture est tout à la fin !
         return new AuthResponseDTO(
                 token,
                 user.getIdUsers(),
                 user.getUsername(),
                 user.getEmail(),
-                user.getRole());
+                roleName);
     }
 
     public AuthResponseDTO buildAuthResponse(User user) {
-        String token = jwtUtil.generateToken(user.getIdUsers(), user.getEmail(), user.getRole());
+        String roleName = user.getRole() != null ? user.getRole().name() : Role.USER.name();
+        String token = jwtUtil.generateToken(user.getIdUsers(), user.getEmail(), roleName);
 
         return new AuthResponseDTO(
                 token,
                 user.getIdUsers(),
                 user.getUsername(),
                 user.getEmail(),
-                user.getRole());
+                roleName);
     }
-
 }

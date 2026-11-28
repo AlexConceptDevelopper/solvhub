@@ -15,6 +15,7 @@ import com.solvhub.repository.global.UserRepository;
 import com.solvhub.repository.global.SolutionRepository;
 import com.solvhub.repository.global.ProblemRepository;
 import com.solvhub.repository.global.VoteRepository;
+import com.solvhub.enums.Role;
 
 import com.solvhub.dto.ChangePasswordDTO;
 import com.solvhub.dto.UserDTO;
@@ -65,7 +66,12 @@ public class UserService {
 
         // Mise à jour du rôle
         if (dto.getRole() != null && !dto.getRole().trim().isEmpty()) {
-            userToModify.setRole(dto.getRole());
+            try {
+                Role newRole = Role.valueOf(dto.getRole().trim().toUpperCase());
+                userToModify.setRole(newRole);
+            } catch (IllegalArgumentException e) {
+                throw new InvalidDataException("Rôle invalide : " + dto.getRole());
+            }
         }
 
         // Mise à jour des notifications

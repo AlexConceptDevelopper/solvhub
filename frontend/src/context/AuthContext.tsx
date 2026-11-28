@@ -48,6 +48,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     setToken(null);
     setUser(null);
     localStorage.removeItem("token");
+    localStorage.removeItem("jwt_token");
     localStorage.removeItem("user");
     window.location.href = "/";
   };

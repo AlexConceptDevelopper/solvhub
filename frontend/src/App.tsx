@@ -29,6 +29,9 @@ import LegalNotice from "./pages/LegalNotice";
 import CGU from "./pages/CGU";
 import Privacy from "./pages/Privacy";
 import OAuthSuccessPage from "./pages/OAuthSuccessPage";
+import TipsPage from "./pages/TipsPage";
+import TipDetailPage from "./pages/TipDetailPage";
+import TipFormPage from "./pages/TipFormPage";
 
 function AppRoutes() {
   return (
@@ -57,6 +60,10 @@ function AppRoutes() {
             <Route path="/solution/:id" element={<SolutionDetailPage />} />
             <Route path="/categories/:idCategory" element={<CategoryProblemsPage />} />
             <Route path="/categories" element={<CategoriesPage />} />
+            <Route path="/tips" element={<TipsPage />} />
+            <Route path="/tips/:slug" element={<TipDetailPage />} />
+            <Route path="/tips/new" element={<TipFormPage/>} />
+            <Route path="/tips/:slug/edit" element={<TipFormPage/>} />
             <Route path="/ranking" element={<RankingHubPage />} />
             <Route path="/ranking/solutions" element={<RankingSolutionsPage />} />
             <Route path="/ranking/contributors" element={<RankingContributorPage />} />

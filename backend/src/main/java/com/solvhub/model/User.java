@@ -5,6 +5,8 @@ import lombok.*;
 
 import java.time.Instant;
 
+import com.solvhub.enums.Role;
+
 @Entity
 @Table(name = "users")
 @Getter
@@ -35,8 +37,9 @@ public class User {
     @Column
     private Instant verificationTokenExpiry;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private String role = "USER";
+    private Role role = Role.USER;
 
     @Column(name = "badge")
     private String badge;
@@ -55,7 +58,7 @@ public class User {
     @Column(name = "email_notifications_enabled", nullable = false)
     private Boolean emailNotificationsEnabled = true;
 
-    @Transient 
+    @Transient
     public boolean isGoogleAccount() {
         return this.passwordHash == null || this.passwordHash.trim().isEmpty();
     }

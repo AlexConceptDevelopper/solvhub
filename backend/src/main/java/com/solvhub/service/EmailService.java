@@ -1,14 +1,14 @@
 package com.solvhub.service;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.HttpEntity;
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
-
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 
 @Service
 public class EmailService {
@@ -16,11 +16,20 @@ public class EmailService {
     @Value("${resend.api.key:}")
     private String resendApiKey;
 
-    // URL mise en dur pour éviter toute pollution par les variables de configuration
     private static final String FRONTEND_URL = "https://www.solvhub.fr";
-
-    private final RestTemplate restTemplate = new RestTemplate();
     private static final String RESEND_URL = "https://api.resend.com/emails";
+
+    private final RestClient restClient;
+
+    public EmailService() {
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(Duration.ofSeconds(5));
+        requestFactory.setReadTimeout(Duration.ofSeconds(10));
+
+        this.restClient = RestClient.builder()
+                .requestFactory(requestFactory)
+                .build();
+    }
 
     public void sendVerificationEmail(String to, String token) {
         String verificationUrl = FRONTEND_URL + "/verify?token=" + token;
@@ -63,10 +72,6 @@ public class EmailService {
 
     private void sendEmailViaApi(String to, String subject, String content, boolean isHtml) {
         try {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            headers.setBearerAuth(resendApiKey);
-
             Map<String, Object> body = new HashMap<>();
             body.put("from", "contact@solvhub.fr");
             body.put("to", new String[] { to });
@@ -78,10 +83,14 @@ public class EmailService {
                 body.put("text", content);
             }
 
-            HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
-            restTemplate.postForEntity(RESEND_URL, request, String.class);
-
-            } catch (Exception e) {
+            restClient.post()
+                    .uri(RESEND_URL)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .headers(headers -> headers.setBearerAuth(resendApiKey))
+                    .body(body)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (Exception e) {
             System.err.println("Erreur envoi email Resend API : " + e.getMessage());
         }
     }
@@ -98,7 +107,6 @@ public class EmailService {
                 + "<p style=\"color: #6b7280; font-size: 0.9em; margin-top: 20px;\">Envoyé depuis le formulaire de contact de SolvHub.</p>"
                 + "</div>";
 
-        // On s'envoie le mail à nous-mêmes (contact@solvhub.fr)
         sendEmailViaApi("alexandre.cubizolle@gmail.com", subject, htmlContent, true);
     }
 }

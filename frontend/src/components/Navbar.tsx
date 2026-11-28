@@ -10,7 +10,7 @@ export default function Navbar() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [navSearchQuery, setNavSearchQuery] = useState("");
-  
+
   const menuRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
@@ -74,6 +74,13 @@ export default function Navbar() {
               className="text-sm font-semibold text-slate-600 hover:text-blue-600 hover:bg-slate-100 px-3 py-2 rounded-xl transition-all cursor-pointer"
             >
               Problèmes
+            </button>
+
+            <button
+              onClick={() => navigate("/tips")}
+              className="text-sm font-semibold text-slate-600 hover:text-blue-600 hover:bg-slate-100 px-3 py-2 rounded-xl transition-all cursor-pointer"
+            >
+              Astuces
             </button>
 
             <button
@@ -218,6 +225,12 @@ export default function Navbar() {
               Problèmes
             </button>
             <button
+              onClick={() => { navigate("/tips"); setIsMobileMenuOpen(false); }}
+              className="text-left text-sm font-semibold text-slate-700 hover:text-blue-600 py-2 cursor-pointer"
+            >
+              Astuces
+            </button>
+            <button
               onClick={() => { navigate("/ranking"); setIsMobileMenuOpen(false); }}
               className="text-left text-sm font-semibold text-slate-700 hover:text-blue-600 py-2 cursor-pointer"
             >
@@ -266,3 +279,4 @@ export default function Navbar() {
     </header>
   );
 }
+

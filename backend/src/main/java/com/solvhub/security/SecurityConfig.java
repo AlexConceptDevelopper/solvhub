@@ -48,6 +48,7 @@ public class SecurityConfig {
                                 "/api/categories/**",
                                 "/api/problems/**",
                                 "/api/solutions/**",
+                                "/api/tips/**",
                                 "/api/votes/**",
                                 "/api/ranking/**",
                                 "/api/users/top-contributors",
@@ -59,9 +60,14 @@ public class SecurityConfig {
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/contact").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/equipments/**", "/api/categories/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/equipments/**").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/categories/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/equipments/**", "/api/categories/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/equipments/**", "/api/categories/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/tips").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/tips/**").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/tips/**").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/tips/*/helpful").hasAnyRole("USER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/problems/**", "/api/solutions/**").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/problems/**", "/api/solutions/**").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/problems/**", "/api/solutions/**").authenticated()

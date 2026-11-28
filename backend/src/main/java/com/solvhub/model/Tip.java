@@ -46,14 +46,9 @@ public class Tip {
     private String content;
 
     // Équipement optionnel (un truc & astuce peut être générique à la catégorie)
-    @Column(length = 80)
-    private String brand;
-
-    @Column(length = 80)
-    private String model;
-
-    @Column
-    private Integer year;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_equipment")
+    private Equipment equipment;
 
     // Vidéo YouTube explicative (ID ou URL validée côté service)
     @Column(length = 255)
