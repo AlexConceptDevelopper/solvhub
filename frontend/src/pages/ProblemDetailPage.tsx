@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 
-import { getProblemById } from "../api/problem.api";
+import { getProblemById, getProblemBySlug } from "../api/problem.api";
 import { getSolutionsByProblem } from "../api/solution.api";
 
 import SolutionCard from "../components/SolutionCard";
@@ -28,8 +28,6 @@ export default function ProblemDetailPage() {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [solutions, setSolutions] = useState<Solution[]>([]);
 
-  const problemId = parseInt(id || "", 10);
-
   const {
     loading: loadingProblem,
     error: errorProblem,
@@ -50,32 +48,36 @@ export default function ProblemDetailPage() {
   const backLabel = state?.returnLabel ?? "Retour";
 
   useEffect(() => {
-    if (!problemId || Number.isNaN(problemId)) return;
+    if (!id) return;
 
     const load = async () => {
-      const problemData = await executeProblem(() => getProblemById(problemId));
+      const isNumeric = /^\d+$/.test(id);
+      const problemData = await executeProblem(() =>
+        isNumeric ? getProblemById(Number(id)) : getProblemBySlug(id),
+      );
+
       if (problemData) {
         setProblem(problemData);
-      }
 
-      const solutionsData = await executeSolutions(() =>
-        getSolutionsByProblem(problemId),
-      );
-      if (solutionsData) {
-        setSolutions(solutionsData);
+        const solutionsData = await executeSolutions(() =>
+          getSolutionsByProblem(problemData.idProblem),
+        );
+        if (solutionsData) {
+          setSolutions(solutionsData);
+        }
+      } else {
+        setProblem(null);
+        setSolutions([]);
       }
     };
 
     load();
-  }, [problemId]);
+  }, [id]);
 
   useEffect(() => {
     if (!problem) return;
 
-    const canonicalProblemUrl = `${SITE_DOMAIN}${getProblemUrl(
-      problem.idProblem,
-      problem.title,
-    )}`;
+    const canonicalProblemUrl = `${SITE_DOMAIN}${getProblemUrl(problem)}`;
 
     const structuredData = {
       "@context": "https://schema.org",
@@ -179,10 +181,7 @@ export default function ProblemDetailPage() {
     );
   }
 
-  const canonicalUrl = `${SITE_DOMAIN}${getProblemUrl(
-    problem.idProblem,
-    problem.title,
-  )}`;
+  const canonicalUrl = `${SITE_DOMAIN}${getProblemUrl(problem)}`;
 
   const equipmentSummary = problem.equipment
     ? [

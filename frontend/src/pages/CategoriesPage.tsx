@@ -4,6 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { getCategoriesWithCount } from "../api/category.api";
 import type { Category } from "../types/category";
 import BackButton from "../components/BackButton";
+import { getCategoryUrl } from "../utils/slug";
 
 const CANONICAL_CATEGORIES_URL = "https://www.solvhub.fr/categories";
 
@@ -66,7 +67,7 @@ export default function CategoriesPage() {
               {categories.map((cat) => (
                 <Link
                   key={cat.idCategory}
-                  to={`/categories/${cat.idCategory}`}
+                  to={getCategoryUrl(cat)}
                   state={{
                     returnTo: "/categories",
                     returnLabel: "Retour aux catégories",

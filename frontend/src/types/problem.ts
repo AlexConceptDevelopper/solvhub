@@ -10,6 +10,7 @@ export interface Problem {
   category: Category;
   equipment?: Equipment;
   createdAt?: string;
+  slug?: string;
 
   user?: {
     idUsers: number;

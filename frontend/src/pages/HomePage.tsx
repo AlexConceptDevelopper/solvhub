@@ -8,6 +8,7 @@ import { getCategoriesWithCount } from "../api/category.api";
 import { getAllPublishedTips, markTipAsHelpful } from "../api/tips";
 import { useEffect, useState, type FormEvent } from "react";
 import useAsync from "../hooks/useAsync";
+import { getCategoryUrl } from "../utils/slug";
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -406,7 +407,7 @@ export default function HomePage() {
             {categories.slice(0, 6).map((category) => (
               <Link
                 key={category.idCategory}
-                to={`/categories/${category.idCategory}`}
+                to={getCategoryUrl(category)}
                 state={{ returnTo: "/", returnLabel: "Retour à l'accueil" }}
                 className="
                   group

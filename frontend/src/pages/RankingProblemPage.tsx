@@ -62,7 +62,7 @@ export default function RankingProblemPage() {
               {problems.map((prob, index) => (
                 <div
                   key={prob.idProblem}
-                  onClick={() => navigate(getProblemUrl(prob.idProblem, prob.title))}
+                  onClick={() => navigate(getProblemUrl(prob))}
                   className="p-4 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl flex items-center justify-between cursor-pointer transition"
                 >
                   <div className="flex items-center gap-4 overflow-hidden">

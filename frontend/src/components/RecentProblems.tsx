@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { getProblems } from "../api/problem.api";
 import type { Problem } from "../types/problem";
 import ProblemCard from "./ProblemCard";
 import useAsync from "../hooks/useAsync";
 import ErrorMessage from "./ErrorMessage";
-import { getProblemUrl } from "../utils/slug";
 
 interface RecentProblemsProps {
   returnTo?: string;
@@ -18,7 +16,6 @@ export default function RecentProblems({
 }: RecentProblemsProps) {
   const [problems, setProblems] = useState<Problem[]>([]);
   const { loading, error, execute } = useAsync<Problem[]>();
-  const navigate = useNavigate();
 
   useEffect(() => {
     const loadProblems = async () => {
@@ -83,20 +80,18 @@ export default function RecentProblems({
           ))}
         </div>
       ) : (
-        /* Ajout de `items-stretch` pour forcer la même hauteur par ligne */
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-stretch">
           {problems.map((problem) => (
             <div
               key={problem.idProblem}
-              onClick={() =>
-                navigate(getProblemUrl(problem.idProblem, problem.title), {
-                  state: { returnTo, returnLabel },
-                })
-              }
-              className="cursor-pointer transition-transform hover:-translate-y-1 h-full flex flex-col"
+              className="transition-transform hover:-translate-y-1 h-full flex flex-col"
             >
               <div className="h-full flex flex-col">
-                <ProblemCard problem={problem} />
+                <ProblemCard
+                  problem={problem}
+                  originTo={returnTo}
+                  originLabel={returnLabel}
+                />
               </div>
             </div>
           ))}

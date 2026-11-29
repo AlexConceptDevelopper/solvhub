@@ -13,8 +13,8 @@ export default function SolutionCard({ solution, originTo, originLabel }: Props)
 
   return (
     <div
-      onClick={() =>
-        navigate(getSolutionUrl(solution.idSolution, solution.title), {
+     onClick={() =>
+        navigate(getSolutionUrl(solution), {
           state: { originTo, originLabel },
         })
       }

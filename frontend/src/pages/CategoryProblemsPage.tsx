@@ -2,11 +2,14 @@ import { useEffect, useState } from "react";
 import { useParams, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { getProblems } from "../api/problem.api";
+import { getCategoryBySlug } from "../api/category.api";
 import type { Problem } from "../types/problem";
+import type { Category } from "../types/category";
 import ProblemCard from "../components/ProblemCard";
 import useAsync from "../hooks/useAsync";
 import ErrorMessage from "../components/ErrorMessage";
 import BackButton from "../components/BackButton";
+import { getCategoryUrl } from "../utils/slug";
 
 const SITE_DOMAIN = "https://www.solvhub.fr";
 
@@ -19,18 +22,31 @@ export default function CategoryProblemsPage() {
   } | null;
   const backTo = state?.returnTo ?? "/categories";
   const backLabel = state?.returnLabel ?? "Retour aux catégories";
+
   const [problems, setProblems] = useState<Problem[]>([]);
+  const [fetchedCategory, setFetchedCategory] = useState<Category | null>(null);
   const { loading, error, execute } = useAsync<Problem[]>();
 
   useEffect(() => {
-    const loadProblems = async () => {
+    const loadData = async () => {
       const data = await execute(() => getProblems());
       if (data) {
         setProblems(data);
       }
+
+      if (idCategory && !/^\d+$/.test(idCategory)) {
+        try {
+          const cat = await getCategoryBySlug(idCategory);
+          if (cat) setFetchedCategory(cat);
+        } catch {
+          setFetchedCategory(null);
+        }
+      } else {
+        setFetchedCategory(null);
+      }
     };
-    loadProblems();
-  }, []);
+    loadData();
+  }, [idCategory]);
 
   if (loading) {
     return (
@@ -51,18 +67,21 @@ export default function CategoryProblemsPage() {
     );
   }
 
+  const numericId =
+    idCategory && /^\d+$/.test(idCategory) ? Number(idCategory) : null;
+
   const categoryProblems = problems.filter((problem) => {
-    if (!problem.category) {
-      console.warn(
-        `Problème #${problem.idProblem} sans catégorie détecté`,
-        problem,
-      );
-      return false;
+    if (!problem.category) return false;
+    if (numericId !== null) {
+      return problem.category.idCategory === numericId;
     }
-    return problem.category?.idCategory === Number(idCategory);
+    if (fetchedCategory) {
+      return problem.category.idCategory === fetchedCategory.idCategory;
+    }
+    return problem.category.slug === idCategory;
   });
 
-  const category = categoryProblems[0]?.category;
+  const category = fetchedCategory ?? categoryProblems[0]?.category;
   const categoryName = category ? category.name : "Catégorie";
 
   const getCategorySEOContext = (name: string) => {
@@ -102,7 +121,9 @@ export default function CategoryProblemsPage() {
   const pageTitle = category
     ? `${category.name} : Pannes, Diagnostics & Solutions | SolvHub`
     : "Catégorie | SolvHub";
-  const canonicalUrl = `${SITE_DOMAIN}/categories/${idCategory}`;
+  const canonicalUrl = `${SITE_DOMAIN}${
+    category ? getCategoryUrl(category) : `/categories/${idCategory}`
+  }`;
 
   return (
     <>
@@ -153,7 +174,9 @@ export default function CategoryProblemsPage() {
               <ProblemCard
                 key={problem.idProblem}
                 problem={problem}
-                originTo={`/categories/${idCategory}`}
+                originTo={
+                  category ? getCategoryUrl(category) : `/categories/${idCategory}`
+                }
                 originLabel={
                   category ? `Retour à ${category.name}` : "Retour à la catégorie"
                 }

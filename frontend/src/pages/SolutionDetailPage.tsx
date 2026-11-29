@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 
-import { getSolutionById } from "../api/solution.api";
+import { getSolutionById, getSolutionBySlug } from "../api/solution.api";
 import { getSolutionStats } from "../api/solutionStats.api";
 import { createVote, hasUserVoted, getVotesBySolution } from "../api/vote.api";
 import { getMediaBySolution } from "../api/solutionMedia.api";
@@ -60,7 +60,8 @@ export default function SolutionDetailPage() {
 
   const getYoutubeEmbedUrl = (rawUrl?: string) => {
     if (!rawUrl) return null;
-    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+    const regExp =
+      /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
     const match = rawUrl.match(regExp);
     return match && match[2].length === 11
       ? `https://www.youtube.com/embed/${match[2]}`
@@ -70,19 +71,18 @@ export default function SolutionDetailPage() {
   const loadSolution = async () => {
     if (!id) return;
 
-    const solutionId = parseInt(id, 10);
+    const isNumeric = /^\d+$/.test(id);
+    const solutionData = await executeSolution(() =>
+      isNumeric ? getSolutionById(Number(id)) : getSolutionBySlug(id),
+    );
 
-    if (Number.isNaN(solutionId)) {
+    if (!solutionData) {
+      setSolution(null);
       return;
     }
 
-    const solutionData = await executeSolution(() =>
-      getSolutionById(solutionId),
-    );
-
-    if (solutionData) {
-      setSolution(solutionData);
-    }
+    setSolution(solutionData);
+    const solutionId = solutionData.idSolution;
 
     const statsData = await executeStats(() => getSolutionStats(solutionId));
 
@@ -117,16 +117,18 @@ export default function SolutionDetailPage() {
     const structuredData = {
       "@context": "https://schema.org",
       "@type": "TechArticle",
-      "headline": solution.title,
-      "text": solution.steps,
-      "datePublished": solution.createdAt,
-      "author": {
+      headline: solution.title,
+      text: solution.steps,
+      datePublished: solution.createdAt,
+      author: {
         "@type": "Person",
-        "name": solution.user?.username || "Communauté SolvHub",
+        name: solution.user?.username || "Communauté SolvHub",
       },
     };
 
-    let scriptTag = document.getElementById("structured-data-solution") as HTMLScriptElement | null;
+    let scriptTag = document.getElementById(
+      "structured-data-solution",
+    ) as HTMLScriptElement | null;
     if (!scriptTag) {
       scriptTag = document.createElement("script");
       scriptTag.id = "structured-data-solution";
@@ -204,7 +206,8 @@ export default function SolutionDetailPage() {
   };
 
   const generateSolutionSeoDescription = () => {
-    if (!solution) return "Découvrez cette solution technique détaillée sur SolvHub.";
+    if (!solution)
+      return "Découvrez cette solution technique détaillée sur SolvHub.";
     const cleanSteps = solution.steps ? solution.steps.trim() : "";
     return `Guide pas à pas (${solution.timeMinutes || 10} min) : ${cleanSteps.slice(0, 130)}...`;
   };
@@ -219,19 +222,21 @@ export default function SolutionDetailPage() {
         <title>{generateSolutionSeoTitle()}</title>
         <meta name="description" content={generateSolutionSeoDescription()} />
         <meta property="og:title" content={generateSolutionSeoTitle()} />
-        <meta property="og:description" content={generateSolutionSeoDescription()} />
+        <meta
+          property="og:description"
+          content={generateSolutionSeoDescription()}
+        />
         <meta property="og:type" content="article" />
         {solution && (
           <link
             rel="canonical"
-            href={`https://www.solvhub.fr${getSolutionUrl(solution.idSolution, solution.title)}`}
+            href={`https://www.solvhub.fr${getSolutionUrl(solution)}`}
           />
         )}
       </Helmet>
 
       <div className="max-w-6xl px-4 md:px-6 mx-auto space-y-8">
         <section className="relative bg-white rounded-xl p-5 md:p-8 z-10 space-y-4 shadow-sm border border-slate-100">
-          
           <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-4">
             <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 wrap-break-word flex-1">
               {solution.title}
@@ -250,7 +255,9 @@ export default function SolutionDetailPage() {
             </div>
           </div>
 
-          <p className="text-slate-700 leading-relaxed whitespace-pre-line text-sm md:text-base">{solution.steps}</p>
+          <p className="text-slate-700 leading-relaxed whitespace-pre-line text-sm md:text-base">
+            {solution.steps}
+          </p>
 
           {youtubeEmbedUrl && (
             <div className="space-y-2 pt-2">
@@ -295,9 +302,15 @@ export default function SolutionDetailPage() {
           )}
 
           <div className="flex flex-wrap gap-3 text-xs md:text-sm text-slate-500 pt-2">
-            <span className="bg-slate-50 border border-slate-200 px-3 py-1 rounded-lg">Difficulté : {solution.difficulty}/5</span>
-            <span className="bg-slate-50 border border-slate-200 px-3 py-1 rounded-lg">Temps : {solution.timeMinutes} min</span>
-            <span className="bg-slate-50 border border-slate-200 px-3 py-1 rounded-lg">Risque : {solution.riskLevel}/5</span>
+            <span className="bg-slate-50 border border-slate-200 px-3 py-1 rounded-lg">
+              Difficulté : {solution.difficulty}/5
+            </span>
+            <span className="bg-slate-50 border border-slate-200 px-3 py-1 rounded-lg">
+              Temps : {solution.timeMinutes} min
+            </span>
+            <span className="bg-slate-50 border border-slate-200 px-3 py-1 rounded-lg">
+              Risque : {solution.riskLevel}/5
+            </span>
           </div>
         </section>
 

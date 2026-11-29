@@ -247,7 +247,7 @@ export default function CreateProblemPage() {
     const created = await submitExecute(() => createProblem(payload));
 
     if (created) {
-      navigate(getProblemUrl(created.idProblem, created.title));
+      navigate(getProblemUrl(created));
     }
   };
 
@@ -351,7 +351,7 @@ export default function CreateProblemPage() {
                           </div>
                           <button
                             type="button"
-                           onClick={() => navigate(getProblemUrl(item.idProblem, item.title))}
+                            onClick={() => navigate(getProblemUrl(item))}
                             aria-label={`Consulter le problème similaire : ${item.title}`}
                             className="shrink-0 text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                           >

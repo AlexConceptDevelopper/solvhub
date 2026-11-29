@@ -11,4 +11,5 @@ export interface Solution {
   problemId: number;
   user?: User;
   score: number | null;
+  slug?: string;
 }

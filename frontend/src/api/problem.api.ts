@@ -66,3 +66,12 @@ export const getProblemsByUser = async (idUser: number): Promise<Problem[]> => {
   const result = await apiFetch<Problem[] | null>(`/problems/user/${idUser}`);
   return result ?? [];
 };
+
+export const getProblemBySlug = async (
+  slug: string
+): Promise<Problem | null> => {
+  const result = await apiFetch<Problem | null>(
+    `/problems/slug/${encodeURIComponent(slug)}`
+  );
+  return result ?? null;
+};

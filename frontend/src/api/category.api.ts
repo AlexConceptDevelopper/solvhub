@@ -10,3 +10,12 @@ export const getCategoriesWithCount = async (): Promise<Category[]> => {
   const data = await apiFetch<Category[]>("/categories/with-count");
   return data ?? [];
 };
+
+export const getCategoryBySlug = async (
+  slug: string
+): Promise<Category | null> => {
+  const result = await apiFetch<Category | null>(
+    `/categories/slug/${encodeURIComponent(slug)}`
+  );
+  return result ?? null;
+};

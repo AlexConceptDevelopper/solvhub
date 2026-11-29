@@ -128,7 +128,7 @@ export default function CreateSolutionPage() {
 
       const created = await createSolution(formData);
 
-      navigate(getSolutionUrl(created.idSolution, created.title));
+      navigate(getSolutionUrl(created));
     } catch (error) {
       console.error(error);
       setError(

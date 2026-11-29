@@ -123,7 +123,7 @@ export default function SimilarProblemsBlock({
         {similarProblems.map((problem) => (
           <Link
             key={problem.idProblem}
-            to={getProblemUrl(problem.idProblem, problem.title)}
+            to={getProblemUrl(problem)}
             className="group block bg-slate-50 hover:bg-blue-50/50 border border-slate-200 hover:border-blue-300 p-4 rounded-xl transition-all duration-200 flex-col justify-between"
           >
             <div className="space-y-1.5">

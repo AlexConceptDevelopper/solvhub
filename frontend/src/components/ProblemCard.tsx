@@ -14,7 +14,7 @@ export default function ProblemCard({ problem, originTo, originLabel }: Props) {
   return (
     <div
       onClick={() =>
-       navigate(getProblemUrl(problem.idProblem, problem.title), {
+        navigate(getProblemUrl(problem), {
           state: { returnTo: originTo, returnLabel: originLabel },
         })
       }

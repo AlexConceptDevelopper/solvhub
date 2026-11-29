@@ -538,7 +538,7 @@ export default function ProblemsPage() {
                     className="group"
                   >
                     <Link
-                      to={getProblemUrl(problem.idProblem, problem.title)}
+                      to={getProblemUrl(problem)}
                       state={{
                         returnTo: "/problems",
                         returnLabel: "Retour aux problèmes",

@@ -83,3 +83,15 @@ export const getSolutionMedias = async (idSolution: number): Promise<SolutionMed
 export const deleteSolutionMedia = async (mediaId: number): Promise<void> => {
   await apiFetch(`/solutions/media/${mediaId}`, { method: "DELETE" });
 };
+
+export const getSolutionBySlug = async (
+  slug: string
+): Promise<Solution> => {
+  const result = await apiFetch<Solution | null>(
+    `/solutions/slug/${encodeURIComponent(slug)}`
+  );
+  if (!result) {
+    throw new Error(`Solution "${slug}" introuvable.`);
+  }
+  return result;
+};
