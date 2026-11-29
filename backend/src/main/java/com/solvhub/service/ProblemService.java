@@ -296,10 +296,26 @@ public class ProblemService {
             return "";
         }
         String normalized = Normalizer.normalize(input, Normalizer.Form.NFD)
-                .replaceAll("\\p{InCombiningDiacritics}+", "");
+                .replaceAll("\\p{M}+", "");
         return normalized
                 .toLowerCase(Locale.FRENCH)
                 .replaceAll("[^a-z0-9]+", "-")
                 .replaceAll("^-+|-+$", "");
+    }
+
+    @Transactional
+    public int backfillSlugs() {
+        List<Problem> problems = problemRepository.findAll();
+        int updatedCount = 0;
+
+        for (Problem problem : problems) {
+            if (problem.getSlug() == null || problem.getSlug().isBlank()) {
+                problem.setSlug(generateUniqueSlug(problem.getTitle(), problem.getIdProblem()));
+                problemRepository.save(problem);
+                updatedCount++;
+            }
+        }
+
+        return updatedCount;
     }
 }
