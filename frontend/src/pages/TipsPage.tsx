@@ -133,6 +133,11 @@ export default function TipsPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    document.title =
+      "Trucs & Astuces – Réparation, Entretien & Dépannage | SolvHub";
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
 
     const fetchTips = async () => {
@@ -146,7 +151,9 @@ export default function TipsPage() {
       } catch (err) {
         if (!cancelled) {
           setError(
-            err instanceof Error ? err.message : "Impossible de charger les astuces",
+            err instanceof Error
+              ? err.message
+              : "Impossible de charger les Trucs & Astuces",
           );
         }
       } finally {
@@ -210,7 +217,8 @@ export default function TipsPage() {
             Trucs & Astuces
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            Retours terrain, réglages rapides et bonnes pratiques partagés par la communauté.
+            Retours terrain, réglages rapides et bonnes pratiques partagés par la
+            communauté.
           </p>
         </div>
 
@@ -219,7 +227,7 @@ export default function TipsPage() {
           onClick={() => navigate("/tips/new")}
           className="bg-blue-600 text-white text-sm font-bold px-4 py-2.5 rounded-xl hover:bg-blue-700 shadow-sm transition-colors shrink-0 cursor-pointer"
         >
-          + Partager une astuce
+          + Partager un Truc & Astuce
         </button>
       </div>
 
@@ -234,7 +242,7 @@ export default function TipsPage() {
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Rechercher une astuce, un modèle, un symptôme..."
+              placeholder="Rechercher un Truc & Astuce, un modèle, un symptôme..."
               className="w-full px-3.5 py-2 pr-16 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-all"
             />
             {searchInput && (
@@ -286,10 +294,10 @@ export default function TipsPage() {
       ) : filteredTips.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-3">
           <p className="text-base font-bold text-slate-800">
-            Aucune astuce trouvée
+            Aucun Truc & Astuce trouvé
           </p>
           <p className="text-sm text-slate-500">
-            Essaie un autre mot-clé ou sois le premier à en publier une.
+            Essaie un autre mot-clé ou sois le premier à en publier un.
           </p>
 
           {suggestions.length > 0 && (

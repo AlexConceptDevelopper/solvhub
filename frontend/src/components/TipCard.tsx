@@ -36,7 +36,7 @@ export default function TipCard({ tip, onSelect, onMarkHelpful }: TipCardProps) 
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100">
             <span>💡</span>
-            <span>{tip.categoryName || "Astuce"}</span>
+            <span>{tip.categoryName || "Truc & Astuce"}</span>
           </span>
 
           {equipmentLabel && (

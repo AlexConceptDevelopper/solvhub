@@ -118,7 +118,7 @@ export default function Footer() {
                 Explorer les pannes →
               </Link>
               <Link to="/tips" className="text-blue-600 font-semibold hover:underline pt-1">
-                Découvrir les astuces →
+                Découvrir les Trucs & Astuces →
               </Link>
             </div>
 

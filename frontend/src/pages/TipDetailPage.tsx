@@ -79,7 +79,7 @@ export default function TipDetailPage() {
 
   useEffect(() => {
     if (!slug) {
-      setError("Astuce introuvable");
+      setError("Trucs & Astuces introuvable");
       setLoading(false);
       return;
     }
@@ -105,7 +105,7 @@ export default function TipDetailPage() {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Impossible de charger cette astuce");
+          setError(err instanceof Error ? err.message : "Impossible de charger ce Truc & Astuce");
         }
       } finally {
         if (!cancelled) {
@@ -158,7 +158,7 @@ export default function TipDetailPage() {
           : prev,
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Impossible de marquer l'astuce comme utile");
+      setError(err instanceof Error ? err.message : "Impossible de marquer le truc & astuce comme utile");
     }
   };
 
@@ -199,7 +199,7 @@ export default function TipDetailPage() {
           onClick={() => navigate("/tips")}
           className="text-sm font-semibold text-slate-600 hover:text-blue-600 transition-colors cursor-pointer"
         >
-          ← Retour aux astuces
+          ← Retour aux Trucs & Astuces
         </button>
         <div className="bg-red-50 border border-red-200 text-red-700 text-sm font-medium px-5 py-4 rounded-2xl">
           {error}
@@ -222,7 +222,7 @@ export default function TipDetailPage() {
           onClick={() => navigate("/tips")}
           className="text-sm font-semibold text-slate-600 hover:text-blue-600 transition-colors cursor-pointer"
         >
-          ← Retour aux astuces
+          ← Retour aux Trucs & Astuces
         </button>
 
         {canModify && (
@@ -257,7 +257,7 @@ export default function TipDetailPage() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100">
               <span>💡</span>
-              <span>{tip.categoryName || "Astuce"}</span>
+              <span>{tip.categoryName || "Truc & Astuce"}</span>
             </span>
 
             {equipmentLabel && (
@@ -366,10 +366,10 @@ export default function TipDetailPage() {
                 Suppression définitive
               </span>
               <h2 className="text-lg font-extrabold text-slate-900">
-                Supprimer cette astuce ?
+                Supprimer ce Truc & Astuce ?
               </h2>
               <p className="text-sm text-slate-600 leading-relaxed">
-                L'astuce <span className="font-semibold text-slate-800">« {tip.title} »</span> sera retirée définitivement. Cette action est irréversible.
+                Le Truc & Astuce <span className="font-semibold text-slate-800">« {tip.title} »</span> sera retirée définitivement. Cette action est irréversible.
               </p>
             </div>
 

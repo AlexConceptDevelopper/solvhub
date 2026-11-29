@@ -161,7 +161,7 @@ export default function HomePage() {
                 max-w-xl
               "
             >
-              Trouvez un diagnostic rapide, partagez vos astuces de réparation et résolvez vos problèmes de mécanique, d'informatique et de bricolage avec la communauté{" "}
+              Trouvez un diagnostic rapide, partagez vos trucs & astuces de réparation et résolvez vos problèmes de mécanique, d'informatique et de bricolage avec la communauté{" "}
               <span className="text-slate-900 font-semibold">SolvHub</span>.
             </p>
 
@@ -211,7 +211,7 @@ export default function HomePage() {
                 to="/tips"
                 className="text-xs font-semibold text-slate-600 hover:text-blue-600 transition-colors"
               >
-                Découvrir les astuces
+                Découvrir les trucs & astuces
               </Link>
             </div>
           </div>
@@ -317,7 +317,7 @@ export default function HomePage() {
                   Nouveau • Prévention & Raccourcis
                 </span>
                 <h2 className="text-2xl md:text-3xl font-black tracking-tight text-slate-900 mt-3">
-                  Dernières astuces partagées
+                  Derniers trucs & astuces partagés
                 </h2>
                 <p className="text-slate-500 text-sm md:text-base mt-2">
                   Conseils pratiques et retours terrain pour éviter les pannes et gagner du temps.
@@ -328,7 +328,7 @@ export default function HomePage() {
                 to="/tips/new"
                 className="text-xs font-bold text-blue-600 hover:underline shrink-0"
               >
-                + Partager une astuce
+                + Partager un truc & astuce
               </Link>
             </div>
 
@@ -369,7 +369,7 @@ export default function HomePage() {
                   transition-all
                 "
               >
-                Toutes les astuces{" "}
+                Tous les trucs & astuces{" "}
                 <span className="transform group-hover:translate-x-1 transition-transform">
                   →
                 </span>

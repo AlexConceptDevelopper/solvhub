@@ -80,7 +80,7 @@ export default function Navbar() {
               onClick={() => navigate("/tips")}
               className="text-sm font-semibold text-slate-600 hover:text-blue-600 hover:bg-slate-100 px-3 py-2 rounded-xl transition-all cursor-pointer"
             >
-              Astuces
+              Trucs & Astuces
             </button>
 
             <button
@@ -228,7 +228,7 @@ export default function Navbar() {
               onClick={() => { navigate("/tips"); setIsMobileMenuOpen(false); }}
               className="text-left text-sm font-semibold text-slate-700 hover:text-blue-600 py-2 cursor-pointer"
             >
-              Astuces
+              Trucs & Astuces
             </button>
             <button
               onClick={() => { navigate("/ranking"); setIsMobileMenuOpen(false); }}
@@ -279,4 +279,3 @@ export default function Navbar() {
     </header>
   );
 }
-
