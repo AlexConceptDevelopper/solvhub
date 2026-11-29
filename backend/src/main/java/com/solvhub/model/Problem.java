@@ -48,4 +48,7 @@ public class Problem {
 
     @OneToMany(mappedBy = "problem", cascade = CascadeType.REMOVE, orphanRemoval = true)
     private List<Solution> solutions;
+
+    @Column(unique = true, length = 300)
+    private String slug;
 }

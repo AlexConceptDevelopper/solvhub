@@ -37,6 +37,7 @@ public class ProblemMapper {
         dto.setCategory(categoryMapper.toDTO(problem.getCategory()));
         dto.setCreatedAt(problem.getCreatedAt());
         dto.setUser(userMapper.toDTO(problem.getUser()));
+        dto.setSlug(problem.getSlug());
         
         // Mapper l'équipement si présent
         if (problem.getEquipment() != null) {

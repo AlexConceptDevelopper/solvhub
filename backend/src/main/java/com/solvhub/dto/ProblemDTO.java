@@ -19,4 +19,5 @@ public class ProblemDTO {
     private Long voteCount;
     private EquipmentDTO equipment;
     private Integer nbSolutions;
+    private String slug;
 }

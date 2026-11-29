@@ -1,6 +1,8 @@
 package com.solvhub.repository.global;
 
 import java.util.List;
+import java.util.Optional;
+
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import com.solvhub.model.Problem;
@@ -19,4 +21,8 @@ public interface ProblemRepository extends GenericRepository<Problem, Integer> {
 
     @Query("SELECT s.problem.idProblem, COUNT(s) FROM Solution s GROUP BY s.problem.idProblem")
     List<Object[]> countSolutionsPerProblem();
+
+    Optional<Problem> findBySlug(String slug);
+
+    boolean existsBySlug(String slug);
 }

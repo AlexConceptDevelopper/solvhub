@@ -42,6 +42,13 @@ public class ProblemController {
         return problemService.findByIdDTO(id);
     }
 
+    // findbyslug DTO
+    @GetMapping("/slug/{slug}")
+    public ProblemDTO getBySlugDTO(
+            @PathVariable String slug) {
+        return problemService.findBySlugDTO(slug);
+    }
+
     // findall by popular problems
     @GetMapping("/dto/popular")
     public List<ProblemDTO> getAllPopularProblems() {

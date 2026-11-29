@@ -1,6 +1,9 @@
 package com.solvhub.service;
 
+import java.text.Normalizer;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -73,6 +76,13 @@ public class ProblemService {
         return problemMapper.toDTO(problem);
     }
 
+    public ProblemDTO findBySlugDTO(String slug) {
+        Problem problem = problemRepository.findBySlug(slug)
+                .orElseThrow(() -> new ResourceNotFoundException("Problème introuvable"));
+
+        return problemMapper.toDTO(problem);
+    }
+
     @Transactional
     public ProblemDTO create(CreateProblemDTO dto) {
         Category category = categoryRepository.findById(dto.getIdCategory())
@@ -87,6 +97,7 @@ public class ProblemService {
         problem.setDescription(dto.getDescription());
         problem.setCategory(category);
         problem.setUser(currentUser);
+        problem.setSlug(generateUniqueSlug(dto.getTitle(), null));
 
         if (dto.getIdEquipment() != null) {
             Equipment equipment = equipmentRepository.findById(dto.getIdEquipment())
@@ -111,8 +122,9 @@ public class ProblemService {
             throw new ForbiddenException("Vous n'avez pas les droits pour modifier ce problème.");
         }
 
-        if (dto.getTitle() != null) {
+        if (dto.getTitle() != null && !dto.getTitle().isBlank()) {
             problem.setTitle(dto.getTitle());
+            problem.setSlug(generateUniqueSlug(dto.getTitle(), problem.getIdProblem()));
         }
         if (dto.getDescription() != null) {
             problem.setDescription(dto.getDescription());
@@ -258,5 +270,36 @@ public class ProblemService {
                     return dto;
                 })
                 .toList();
+    }
+
+    private String generateUniqueSlug(String title, Integer currentId) {
+        String baseSlug = toSlug(title);
+        if (baseSlug.isBlank()) {
+            baseSlug = "probleme";
+        }
+
+        String candidate = baseSlug;
+        int counter = 2;
+
+        while (true) {
+            Optional<Problem> existing = problemRepository.findBySlug(candidate);
+            if (existing.isEmpty() || (currentId != null && existing.get().getIdProblem().equals(currentId))) {
+                return candidate;
+            }
+            candidate = baseSlug + "-" + counter;
+            counter++;
+        }
+    }
+
+    private String toSlug(String input) {
+        if (input == null) {
+            return "";
+        }
+        String normalized = Normalizer.normalize(input, Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacritics}+", "");
+        return normalized
+                .toLowerCase(Locale.FRENCH)
+                .replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("^-+|-+$", "");
     }
 }

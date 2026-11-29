@@ -59,27 +59,27 @@ public class SitemapService {
         urls.putIfAbsent(SITE_URL + "/cgu", new SitemapEntry(null, "monthly", "0.3"));
         urls.putIfAbsent(SITE_URL + "/privacy", new SitemapEntry(null, "monthly", "0.3"));
 
-        // 2. Catégories dynamiques -> /categories/:idCategory
+        // 2. Catégories dynamiques -> slug si dispo, sinon idCategory
         categoryRepository.findAll().forEach(category -> {
-            String path = "/categories/" + category.getIdCategory();
-            urls.putIfAbsent(SITE_URL + path, new SitemapEntry(null, "weekly", "0.7"));
+            String segment = slugOrId(category, category.getIdCategory());
+            urls.putIfAbsent(SITE_URL + "/categories/" + segment, new SitemapEntry(null, "weekly", "0.7"));
         });
 
-        // 3. Problèmes dynamiques -> /problem/:id
+        // 3. Problèmes dynamiques -> slug si dispo, sinon idProblem
         problemRepository.findAll().forEach(problem -> {
-            String path = "/problem/" + problem.getIdProblem();
+            String segment = slugOrId(problem, problem.getIdProblem());
             String lastMod = extractLastMod(problem);
-            urls.putIfAbsent(SITE_URL + path, new SitemapEntry(lastMod, "weekly", "0.8"));
+            urls.putIfAbsent(SITE_URL + "/problem/" + segment, new SitemapEntry(lastMod, "weekly", "0.8"));
         });
 
-        // 4. Solutions dynamiques -> /solution/:id
+        // 4. Solutions dynamiques -> slug si dispo, sinon idSolution
         solutionRepository.findAll().forEach(solution -> {
-            String path = "/solution/" + solution.getIdSolution();
+            String segment = slugOrId(solution, solution.getIdSolution());
             String lastMod = extractLastMod(solution);
-            urls.putIfAbsent(SITE_URL + path, new SitemapEntry(lastMod, "weekly", "0.7"));
+            urls.putIfAbsent(SITE_URL + "/solution/" + segment, new SitemapEntry(lastMod, "weekly", "0.7"));
         });
 
-        // 5. Trucs & Astuces (Tips) dynamiques -> /tips/:slug
+        // 5. Trucs & Astuces (Tips) dynamiques -> slug
         for (TipDTO tip : tipService.getAllPublishedTips(null, null, null, false)) {
             if (tip.getSlug() == null || tip.getSlug().isBlank()) {
                 continue;
@@ -107,6 +107,18 @@ public class SitemapService {
 
         xml.append("</urlset>\n");
         return xml.toString();
+    }
+
+    private String slugOrId(Object entity, Object fallbackId) {
+        try {
+            var method = entity.getClass().getMethod("getSlug");
+            Object slug = method.invoke(entity);
+            if (slug != null && !slug.toString().isBlank()) {
+                return slug.toString();
+            }
+        } catch (ReflectiveOperationException ignored) {
+        }
+        return String.valueOf(fallbackId);
     }
 
     private String extractLastMod(Object entity) {
