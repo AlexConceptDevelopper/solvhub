@@ -56,7 +56,7 @@ public class SecurityConfig {
                                 "/api/problems/dto/popular",
                                 "/api/equipments/brands",
                                 "/api/equipments/models",
-                                "/sitemap.xml")
+                                "/api/sitemap.xml")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/contact").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
