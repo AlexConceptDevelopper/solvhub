@@ -28,12 +28,16 @@ public class TipVoteService {
     }
 
     @Transactional
-    public TipHelpfulResponseDTO toggleHelpfulVote(Integer idTip, String currentUserIdentifier) {
-        User user = findUserByIdentifier(currentUserIdentifier);
+    public TipHelpfulResponseDTO toggleHelpfulVote(Integer idTip, Integer userId) {
+        if (userId == null) {
+            throw new ResourceNotFoundException("Utilisateur non authentifié");
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable"));
+
         Tip tip = tipRepository.findById(idTip)
                 .orElseThrow(() -> new ResourceNotFoundException("Astuce introuvable"));
-
-        Integer userId = user.getIdUsers();
 
         var existingVote = tipVoteRepository.findByUserAndTip(userId, idTip);
         boolean helpfulNow;
@@ -57,25 +61,14 @@ public class TipVoteService {
         return new TipHelpfulResponseDTO(
                 savedTip.getIdTip(),
                 savedTip.getHelpfulCount(),
-                helpfulNow
-        );
+                helpfulNow);
     }
 
     @Transactional(readOnly = true)
-    public boolean hasUserVotedHelpful(Integer idTip, String currentUserIdentifier) {
-        if (currentUserIdentifier == null || currentUserIdentifier.isBlank()) {
+    public boolean hasUserVotedHelpful(Integer idTip, Integer userId) {
+        if (userId == null) {
             return false;
         }
-        User user = findUserByIdentifier(currentUserIdentifier);
-        return tipVoteRepository.existsByUserAndTip(user.getIdUsers(), idTip);
-    }
-
-    private User findUserByIdentifier(String identifier) {
-        if (identifier == null || identifier.isBlank()) {
-            throw new ResourceNotFoundException("Utilisateur non authentifié");
-        }
-        return userRepository.findByEmail(identifier)
-                .or(() -> userRepository.findByUsername(identifier))
-                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable"));
+        return tipVoteRepository.existsByUserAndTip(userId, idTip);
     }
 }
