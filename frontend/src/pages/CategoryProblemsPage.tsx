@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useLocation } from "react-router-dom";
+import { useParams, useLocation, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { getProblems } from "../api/problem.api";
 import { getCategoryBySlug } from "../api/category.api";
@@ -15,6 +15,7 @@ const SITE_DOMAIN = "https://www.solvhub.fr";
 
 export default function CategoryProblemsPage() {
   const { idCategory } = useParams();
+  const navigate = useNavigate();
   const location = useLocation();
   const state = location.state as {
     returnTo?: string;
@@ -48,6 +49,28 @@ export default function CategoryProblemsPage() {
     loadData();
   }, [idCategory]);
 
+  const numericId =
+    idCategory && /^\d+$/.test(idCategory) ? Number(idCategory) : null;
+
+  const categoryProblems = problems.filter((problem) => {
+    if (!problem.category) return false;
+    if (numericId !== null) {
+      return problem.category.idCategory === numericId;
+    }
+    if (fetchedCategory) {
+      return problem.category.idCategory === fetchedCategory.idCategory;
+    }
+    return problem.category.slug === idCategory;
+  });
+
+  const category = fetchedCategory ?? categoryProblems[0]?.category;
+
+  useEffect(() => {
+    if (!loading && idCategory && category?.slug && idCategory !== category.slug) {
+      navigate(getCategoryUrl(category), { replace: true });
+    }
+  }, [loading, idCategory, category, navigate]);
+
   if (loading) {
     return (
       <div className="max-w-6xl px-4 md:px-6 mx-auto text-center py-20 text-slate-500 font-medium">
@@ -67,21 +90,6 @@ export default function CategoryProblemsPage() {
     );
   }
 
-  const numericId =
-    idCategory && /^\d+$/.test(idCategory) ? Number(idCategory) : null;
-
-  const categoryProblems = problems.filter((problem) => {
-    if (!problem.category) return false;
-    if (numericId !== null) {
-      return problem.category.idCategory === numericId;
-    }
-    if (fetchedCategory) {
-      return problem.category.idCategory === fetchedCategory.idCategory;
-    }
-    return problem.category.slug === idCategory;
-  });
-
-  const category = fetchedCategory ?? categoryProblems[0]?.category;
   const categoryName = category ? category.name : "Catégorie";
 
   const getCategorySEOContext = (name: string) => {

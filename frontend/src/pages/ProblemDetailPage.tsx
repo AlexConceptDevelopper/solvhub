@@ -59,6 +59,10 @@ export default function ProblemDetailPage() {
       if (problemData) {
         setProblem(problemData);
 
+        if (problemData.slug && id !== problemData.slug) {
+          navigate(getProblemUrl(problemData), { replace: true });
+        }
+
         const solutionsData = await executeSolutions(() =>
           getSolutionsByProblem(problemData.idProblem),
         );

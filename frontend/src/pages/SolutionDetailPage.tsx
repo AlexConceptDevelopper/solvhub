@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useLocation } from "react-router-dom";
+import { useParams, useLocation, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 
 import { getSolutionById, getSolutionBySlug } from "../api/solution.api";
@@ -21,6 +21,7 @@ import { getSolutionUrl } from "../utils/slug";
 
 export default function SolutionDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const location = useLocation();
   const state = location.state as {
@@ -82,6 +83,11 @@ export default function SolutionDetailPage() {
     }
 
     setSolution(solutionData);
+
+    if (solutionData.slug && id !== solutionData.slug) {
+      navigate(getSolutionUrl(solutionData), { replace: true });
+    }
+
     const solutionId = solutionData.idSolution;
 
     const statsData = await executeStats(() => getSolutionStats(solutionId));
