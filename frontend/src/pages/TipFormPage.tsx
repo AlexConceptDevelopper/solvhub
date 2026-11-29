@@ -1,6 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { createTip, getTipBySlug, updateTip } from "../api/tips";
+import { createTip, getTipBySlug, updateTip, uploadTipImage } from "../api/tips";
 import { apiFetch } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import type { Tip, TipCreate } from "../types/tip";
@@ -10,48 +10,8 @@ interface CategoryOption {
   name: string;
 }
 
-const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME as string | undefined;
-const CLOUDINARY_UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET as
-  | string
-  | undefined;
-
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 Mo
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-
-async function uploadImageToCloudinary(file: File): Promise<string> {
-  if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_UPLOAD_PRESET) {
-    throw new Error(
-      "Configuration Cloudinary manquante (VITE_CLOUDINARY_CLOUD_NAME / VITE_CLOUDINARY_UPLOAD_PRESET).",
-    );
-  }
-
-  const formData = new FormData();
-  formData.append("file", file);
-  formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
-  formData.append("folder", "solvhub/tips");
-
-  const endpoint = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
-  const response = await fetch(endpoint, {
-    method: "POST",
-    body: formData,
-  });
-
-  if (!response.ok) {
-    const errBody = await response.json().catch(() => null);
-    const message =
-      (errBody as { error?: { message?: string } } | null)?.error?.message ||
-      `Échec de l'envoi vers Cloudinary (HTTP ${response.status})`;
-    throw new Error(message);
-  }
-
-  const data = (await response.json()) as { secure_url?: string; url?: string };
-  const uploadedUrl = data.secure_url || data.url;
-  if (!uploadedUrl) {
-    throw new Error("Cloudinary n'a pas retourné d'URL d'image.");
-  }
-
-  return uploadedUrl;
-}
 
 export default function TipFormPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -190,7 +150,7 @@ export default function TipFormPage() {
     try {
       const uploadedUrls: string[] = [];
       for (const file of validFiles) {
-        const url = await uploadImageToCloudinary(file);
+        const url = await uploadTipImage(file);
         uploadedUrls.push(url);
       }
       setMediaUrls((prev) => [...prev, ...uploadedUrls]);

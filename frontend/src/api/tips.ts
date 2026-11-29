@@ -8,6 +8,18 @@ export interface GetTipsParams {
   sortByHelpful?: boolean;
 }
 
+const API_BASE_URL =
+  (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ||
+  "https://api.solvhub.fr/api";
+
+function getAuthToken(): string | null {
+  return (
+    localStorage.getItem("token") ||
+    localStorage.getItem("accessToken") ||
+    localStorage.getItem("jwt")
+  );
+}
+
 export const getAllPublishedTips = async (params: GetTipsParams = {}): Promise<Tip[]> => {
   const searchParams = new URLSearchParams();
 
@@ -74,12 +86,8 @@ export const uploadTipImage = async (file: File): Promise<string> => {
   const formData = new FormData();
   formData.append("file", file);
 
-  const token = localStorage.getItem("token");
-  const baseUrl =
-    (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ||
-    "https://api.solvhub.fr/api";
-
-  const response = await fetch(`${baseUrl}/tips/upload`, {
+  const token = getAuthToken();
+  const response = await fetch(`${API_BASE_URL}/tips/upload`, {
     method: "POST",
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     body: formData,
