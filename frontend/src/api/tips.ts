@@ -69,3 +69,31 @@ export const deleteTip = async (idTip: number): Promise<void> => {
     method: "DELETE",
   });
 };
+
+export const uploadTipImage = async (file: File): Promise<string> => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const token = localStorage.getItem("token");
+  const baseUrl =
+    (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ||
+    "https://api.solvhub.fr/api";
+
+  const response = await fetch(`${baseUrl}/tips/upload`, {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => "");
+    throw new Error(errText || `Échec de l'envoi de l'image (HTTP ${response.status})`);
+  }
+
+  const data = (await response.json()) as { url?: string };
+  if (!data.url) {
+    throw new Error("URL d'image manquante dans la réponse du serveur.");
+  }
+
+  return data.url;
+};

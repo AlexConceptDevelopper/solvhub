@@ -1,8 +1,10 @@
 package com.solvhub.controller.global;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,9 +15,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.solvhub.dto.TipCreateDTO;
 import com.solvhub.dto.TipDTO;
+import com.solvhub.service.CloudinaryService;
 import com.solvhub.service.TipService;
 
 @RestController
@@ -23,9 +27,11 @@ import com.solvhub.service.TipService;
 public class TipController {
 
     private final TipService tipService;
+    private final CloudinaryService cloudinaryService;
 
-    public TipController(TipService tipService) {
+    public TipController(TipService tipService, CloudinaryService cloudinaryService) {
         this.tipService = tipService;
+        this.cloudinaryService = cloudinaryService;
     }
 
     @GetMapping
@@ -33,8 +39,7 @@ public class TipController {
             @RequestParam(required = false) Integer categoryId,
             @RequestParam(required = false) Integer equipmentId,
             @RequestParam(required = false) String q,
-            @RequestParam(defaultValue = "false") boolean sortByHelpful
-    ) {
+            @RequestParam(defaultValue = "false") boolean sortByHelpful) {
         return ResponseEntity.ok(tipService.getAllPublishedTips(categoryId, equipmentId, q, sortByHelpful));
     }
 
@@ -53,6 +58,12 @@ public class TipController {
         return ResponseEntity.ok(tipService.getTipsByUser(userId));
     }
 
+    @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Map<String, Object>> uploadTipImage(@RequestParam("file") MultipartFile file) {
+        String url = cloudinaryService.uploadTipImage(file);
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("url", url));
+    }
+
     @PostMapping
     public ResponseEntity<TipDTO> createTip(@RequestBody TipCreateDTO dto) {
         TipDTO created = tipService.createTip(dto);
@@ -62,8 +73,7 @@ public class TipController {
     @PutMapping("/{idTip}")
     public ResponseEntity<TipDTO> updateTip(
             @PathVariable Integer idTip,
-            @RequestBody TipCreateDTO dto
-    ) {
+            @RequestBody TipCreateDTO dto) {
         return ResponseEntity.ok(tipService.updateTip(idTip, dto));
     }
 
