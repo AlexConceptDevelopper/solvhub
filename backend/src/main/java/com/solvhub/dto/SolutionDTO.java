@@ -30,4 +30,5 @@ public class SolutionDTO {
 
     private Double score;
 
+    private String slug;
 }

@@ -68,4 +68,9 @@ public class SolutionController {
     public List<SolutionDTO> getSolutionsByUser(@PathVariable Integer userId) {
         return solutionService.getSolutionsByUser(userId);
     }
+
+    @GetMapping("/slug/{slug}")
+    public SolutionDTO findBySlugDTO(@PathVariable String slug) {
+        return solutionService.findBySlugDTO(slug);
+    }
 }

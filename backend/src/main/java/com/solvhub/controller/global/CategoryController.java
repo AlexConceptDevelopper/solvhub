@@ -47,6 +47,11 @@ public class CategoryController extends GenericController<Category, Integer> {
         return categoryService.getAllCategoriesWithCount();
     }
 
+    @GetMapping("/slug/{slug}")
+    public CategoryDTO getCategoryBySlug(@PathVariable String slug) {
+        return categoryService.findBySlugDTO(slug);
+    }
+
     @PutMapping("/{id}")
     public ResponseEntity<CategoryDTO> updateCategory(
             @PathVariable Integer id,

@@ -9,16 +9,17 @@ import com.solvhub.model.Category;
 public class CategoryMapper {
 
     public CategoryDTO toDTO(Category category) {
-
         if (category == null) {
             return null;
         }
 
-        return new CategoryDTO(
+        CategoryDTO dto = new CategoryDTO(
                 category.getIdCategory(),
                 category.getName(),
                 category.getIcon(),
                 null);
+        dto.setSlug(category.getSlug());
+        return dto;
     }
 
     public Category toEntity(CategoryDTO dto) {
@@ -29,6 +30,7 @@ public class CategoryMapper {
         category.setIdCategory(dto.getIdCategory());
         category.setName(dto.getName());
         category.setIcon(dto.getIcon());
+        category.setSlug(dto.getSlug());
         return category;
     }
 }

@@ -22,7 +22,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.text.Normalizer;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
 @Service
 public class SolutionService {
@@ -82,12 +85,20 @@ public class SolutionService {
     }
 
     @Transactional
+    public SolutionDTO findBySlugDTO(String slug) {
+        Solution solution = repo.findBySlug(slug)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Solution introuvable"));
+
+        return mapper.toDTO(solution);
+    }
+
+    @Transactional
     public SolutionDTO createSolution(SolutionCreateDTO dto, List<MultipartFile> images, String videoUrl) {
 
         Problem problem = problemRepository.findById(dto.getProblemId())
                 .orElseThrow(() -> new ResourceNotFoundException("Problème introuvable"));
 
-        // --- RÉCUPÉRATION DIRECTE DE L'OBJET USER DEPUIS LA SÉCURITÉ ---
         Authentication authentication = securityUtils.getCurrentAuthentication();
 
         if (authentication == null || !(authentication.getPrincipal() instanceof User)) {
@@ -105,10 +116,10 @@ public class SolutionService {
         solution.setRiskLevel(dto.getRiskLevel());
         solution.setProblem(problem);
         solution.setUser(user);
+        solution.setSlug(generateUniqueSlug(dto.getTitle(), null));
 
         Solution saved = repo.save(solution);
 
-        // --- UPLOAD DES IMAGES VERS CLOUDINARY ---
         if (images != null && !images.isEmpty()) {
             for (MultipartFile image : images) {
                 if (!image.isEmpty()) {
@@ -122,14 +133,13 @@ public class SolutionService {
         }
 
         if (videoUrl != null && !videoUrl.trim().isEmpty()) {
-            solutionMediaService.saveVideoUrl(videoUrl, saved); // Utilisation de 'saved'
+            solutionMediaService.saveVideoUrl(videoUrl, saved);
         }
 
         SolutionStats stats = new SolutionStats();
         stats.setSolution(saved);
         solutionStatsRepository.save(stats);
 
-        // --- MISE À JOUR AUTOMATIQUE DU BADGE UTILISATEUR ---
         long totalSolutions = repo.countByUser(user);
 
         String newBadge;
@@ -148,7 +158,6 @@ public class SolutionService {
             userRepository.save(user);
         }
 
-        // --- ENVOI DE LA NOTIFICATION PAR E-MAIL ---
         User problemOwner = problem.getUser();
 
         if (problemOwner != null) {
@@ -168,15 +177,12 @@ public class SolutionService {
 
     @Transactional
     public void delete(Integer id) {
-        // 1. Vérifier si la solution existe
         Solution solution = repo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Solution introuvable pour suppression"));
 
-        // 2. Récupération des infos du propriétaire
         String ownerEmail = solution.getUser() != null ? solution.getUser().getEmail() : null;
         String ownerUsername = solution.getUser() != null ? solution.getUser().getUsername() : null;
 
-        // 3. Vérification des droits (Propriétaire ou Admin via SecurityUtils)
         if (!securityUtils.isOwnerOrAdmin(ownerEmail, ownerUsername)) {
             throw new ForbiddenException("Vous n'avez pas les droits pour supprimer cette solution.");
         }
@@ -190,22 +196,21 @@ public class SolutionService {
         Solution solution = repo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Solution introuvable pour mise à jour"));
 
-        // Récupérer proprement l'email et le username du créateur de la solution (s'ils
-        // existent)
         String ownerEmail = solution.getUser() != null ? solution.getUser().getEmail() : null;
         String ownerUsername = solution.getUser() != null ? solution.getUser().getUsername() : null;
 
-        // Utilisation propre et factorisée de SecurityUtils (principe DRY respecté)
         if (!securityUtils.isOwnerOrAdmin(ownerEmail, ownerUsername)) {
             throw new InvalidDataException("Action non autorisée : vous ne pouvez modifier que vos propres solutions.");
         }
 
-        // Mise à jour des champs modifiables
-        solution.setTitle(dto.getTitle());
-        solution.setSteps(dto.getSteps()); // <-- manquant
+        if (dto.getTitle() != null && !dto.getTitle().isBlank()) {
+            solution.setTitle(dto.getTitle());
+            solution.setSlug(generateUniqueSlug(dto.getTitle(), solution.getIdSolution()));
+        }
+        solution.setSteps(dto.getSteps());
         solution.setDifficulty(dto.getDifficulty());
         solution.setTimeMinutes(dto.getTimeMinutes());
-        solution.setRiskLevel(dto.getRiskLevel()); // <-- manquant
+        solution.setRiskLevel(dto.getRiskLevel());
 
         Solution updated = repo.save(solution);
         return mapper.toDTO(updated);
@@ -220,5 +225,52 @@ public class SolutionService {
                 .stream()
                 .map(mapper::toDTO)
                 .toList();
+    }
+
+    @Transactional
+    public int backfillSlugs() {
+        List<Solution> solutions = repo.findAll();
+        int updatedCount = 0;
+
+        for (Solution solution : solutions) {
+            if (solution.getSlug() == null || solution.getSlug().isBlank()) {
+                solution.setSlug(generateUniqueSlug(solution.getTitle(), solution.getIdSolution()));
+                repo.save(solution);
+                updatedCount++;
+            }
+        }
+
+        return updatedCount;
+    }
+
+    private String generateUniqueSlug(String title, Integer currentId) {
+        String baseSlug = toSlug(title);
+        if (baseSlug.isBlank()) {
+            baseSlug = "solution";
+        }
+
+        String candidate = baseSlug;
+        int counter = 2;
+
+        while (true) {
+            Optional<Solution> existing = repo.findBySlug(candidate);
+            if (existing.isEmpty() || (currentId != null && existing.get().getIdSolution().equals(currentId))) {
+                return candidate;
+            }
+            candidate = baseSlug + "-" + counter;
+            counter++;
+        }
+    }
+
+    private String toSlug(String input) {
+        if (input == null) {
+            return "";
+        }
+        String normalized = Normalizer.normalize(input, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "");
+        return normalized
+                .toLowerCase(Locale.FRENCH)
+                .replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("^-+|-+$", "");
     }
 }

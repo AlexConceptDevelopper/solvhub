@@ -1,6 +1,7 @@
 package com.solvhub.repository.global;
 
 import java.util.List;
+import java.util.Optional;
 
 import com.solvhub.model.Solution;
 import com.solvhub.model.User;
@@ -15,4 +16,6 @@ public interface SolutionRepository extends GenericRepository<Solution, Integer>
     long countByUser(User user);
 
     List<Solution> findByUser(User user);
+
+    Optional<Solution> findBySlug(String slug);
 }

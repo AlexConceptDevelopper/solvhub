@@ -26,4 +26,7 @@ public class Category {
     @OneToMany(mappedBy = "category")
     @com.fasterxml.jackson.annotation.JsonIgnore
     private List<Problem> problems;
+
+    @Column(unique = true, length = 120)
+    private String slug;
 }

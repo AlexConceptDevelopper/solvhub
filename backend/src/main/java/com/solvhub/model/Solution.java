@@ -36,18 +36,15 @@ public class Solution {
     @Column(nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
-
     // 🔗 Une solution appartient à un problème
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_problem", nullable = false)
     private Problem problem;
 
-
     // 🔗 Une solution peut avoir un créateur
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_users", nullable = true)
     private User user;
-
 
     // 🔗 Une solution possède ses statistiques de ranking
     @OneToOne(mappedBy = "solution", cascade = CascadeType.ALL)
@@ -56,4 +53,6 @@ public class Solution {
     @OneToMany(mappedBy = "solution", cascade = CascadeType.ALL, orphanRemoval = true)
     List<SolutionMedia> media;
 
+    @Column(unique = true, length = 300)
+    private String slug;
 }
