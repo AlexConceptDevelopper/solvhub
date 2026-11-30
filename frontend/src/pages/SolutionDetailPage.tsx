@@ -19,6 +19,8 @@ import BackButton from "../components/BackButton";
 import LoadingState from "../components/LoadingState";
 import { getSolutionUrl } from "../utils/slug";
 
+const SITE_DOMAIN = "https://www.solvhub.fr";
+
 export default function SolutionDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -125,10 +127,12 @@ export default function SolutionDetailPage() {
       "@type": "TechArticle",
       headline: solution.title,
       text: solution.steps,
+      url: `${SITE_DOMAIN}${getSolutionUrl(solution)}`,
       datePublished: solution.createdAt,
       author: {
         "@type": "Person",
         name: solution.user?.username || "Communauté SolvHub",
+        url: SITE_DOMAIN,
       },
     };
 
@@ -218,6 +222,7 @@ export default function SolutionDetailPage() {
     return `Guide pas à pas (${solution.timeMinutes || 10} min) : ${cleanSteps.slice(0, 130)}...`;
   };
 
+  const canonicalUrl = `${SITE_DOMAIN}${getSolutionUrl(solution)}`;
   const videoMedia = medias.find((m) => m.type.toUpperCase() === "VIDEO");
   const imageMedias = medias.filter((m) => m.type.toUpperCase() !== "VIDEO");
   const youtubeEmbedUrl = videoMedia ? getYoutubeEmbedUrl(videoMedia.url) : null;
@@ -233,12 +238,8 @@ export default function SolutionDetailPage() {
           content={generateSolutionSeoDescription()}
         />
         <meta property="og:type" content="article" />
-        {solution && (
-          <link
-            rel="canonical"
-            href={`https://www.solvhub.fr${getSolutionUrl(solution)}`}
-          />
-        )}
+        <meta property="og:url" content={canonicalUrl} />
+        <link rel="canonical" href={canonicalUrl} />
       </Helmet>
 
       <div className="max-w-6xl px-4 md:px-6 mx-auto space-y-8">

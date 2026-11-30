@@ -78,7 +78,7 @@ export default function ProblemDetailPage() {
     load();
   }, [id]);
 
-  useEffect(() => {
+ useEffect(() => {
     if (!problem) return;
 
     const canonicalProblemUrl = `${SITE_DOMAIN}${getProblemUrl(problem)}`;
@@ -97,6 +97,7 @@ export default function ProblemDetailPage() {
         author: {
           "@type": "Person",
           name: problem.user?.username || "Communauté SolvHub",
+          url: SITE_DOMAIN,
         },
         suggestedAnswer: solutions.map((s) => ({
           "@type": "Answer",
@@ -110,6 +111,7 @@ export default function ProblemDetailPage() {
           author: {
             "@type": "Person",
             name: s.user?.username || "Communauté SolvHub",
+            url: SITE_DOMAIN,
           },
         })),
       },

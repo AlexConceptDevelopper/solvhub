@@ -19,7 +19,7 @@ import com.solvhub.repository.global.SolutionRepository;
 @Service
 public class SitemapService {
 
-    private static final String SITE_URL = "https://solvhub.fr";
+    private static final String SITE_URL = "https://www.solvhub.fr";
     private static final DateTimeFormatter ISO_DATE =
             DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneOffset.UTC);
 
