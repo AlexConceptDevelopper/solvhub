@@ -52,7 +52,7 @@ export default function Footer() {
               </p>
             </div>
             <div className="flex items-center gap-2 text-xs pt-1">
-              <span>📍 Paris, France</span>
+              <span>📍 Nouvelle-Aquitaine, France</span>
               <span className="text-slate-300">•</span>
               <button 
                 onClick={() => setIsContactOpen(true)}
