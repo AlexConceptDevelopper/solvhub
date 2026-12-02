@@ -1,16 +1,19 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { createTip, getTipBySlug, updateTip, uploadTipImage } from "../api/tips";
-import { apiFetch } from "../api/client";
+import { getCategories } from "../api/category.api";
+import {
+  findEquipmentByCriteria,
+  getBrandsByCategory,
+  getModelsByCategoryAndBrand,
+} from "../api/equipment.api";
 import { useAuth } from "../context/AuthContext";
+import type { Category } from "../types/category";
+import type { Equipment } from "../types/equipment";
 import type { Tip, TipCreate } from "../types/tip";
 
-interface CategoryOption {
-  idCategory: number;
-  name: string;
-}
-
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 Mo
+const OTHER_VALUE = "__OTHER__";
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 export default function TipFormPage() {
@@ -21,18 +24,27 @@ export default function TipFormPage() {
   const isEditMode = Boolean(slug);
 
   const [editingTip, setEditingTip] = useState<Tip | null>(null);
-  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [categoryId, setCategoryId] = useState<number>(0);
 
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
   const [content, setContent] = useState("");
 
-  // Équipement : ID interne conservé si existant + saisie marque / modèle / année
+  // Équipement : listes existantes + création si absent
+  const [brands, setBrands] = useState<string[]>([]);
+  const [models, setModels] = useState<string[]>([]);
+
   const [equipmentId, setEquipmentId] = useState<number | undefined>(undefined);
-  const [equipmentBrand, setEquipmentBrand] = useState("");
-  const [equipmentModel, setEquipmentModel] = useState("");
-  const [equipmentYear, setEquipmentYear] = useState("");
+  const [selectedBrand, setSelectedBrand] = useState<string>("");
+  const [customBrand, setCustomBrand] = useState<string>("");
+  const [isNewBrand, setIsNewBrand] = useState<boolean>(false);
+
+  const [selectedModel, setSelectedModel] = useState<string>("");
+  const [customModel, setCustomModel] = useState<string>("");
+  const [isNewModel, setIsNewModel] = useState<boolean>(false);
+
+  const [equipmentYear, setEquipmentYear] = useState<string>("");
 
   // Médias
   const [youtubeUrl, setYoutubeUrl] = useState("");
@@ -56,6 +68,7 @@ export default function TipFormPage() {
       : "Partager un Truc & Astuce | SolvHub";
   }, [isEditMode]);
 
+  // 1. Chargement initial : catégories + astuce si édition
   useEffect(() => {
     let cancelled = false;
 
@@ -63,8 +76,8 @@ export default function TipFormPage() {
       setLoadingInitial(true);
       setError(null);
       try {
-        const fetchedCategories = await apiFetch<CategoryOption[]>("/categories").catch(() => []);
-        if (!cancelled && Array.isArray(fetchedCategories)) {
+        const fetchedCategories = await getCategories().catch(() => []);
+        if (!cancelled) {
           setCategories(fetchedCategories);
           if (!isEditMode && fetchedCategories.length > 0) {
             setCategoryId(fetchedCategories[0].idCategory);
@@ -82,19 +95,16 @@ export default function TipFormPage() {
             setYoutubeUrl(existing.youtubeUrl ?? "");
             setMediaUrls(existing.mediaUrls ?? []);
 
-            const eq = existing.equipment as
-              | (Tip["equipment"] & {
-                  idEquipment?: number;
-                  brand?: string;
-                  model?: string;
-                  year?: number | null;
-                })
-              | null
-              | undefined;
-
-            setEquipmentId(eq?.idEquipment);
-            if (eq?.brand) setEquipmentBrand(eq.brand);
-            if (eq?.model) setEquipmentModel(eq.model);
+            const eq: Equipment | null | undefined = existing.equipment;
+            if (eq?.idEquipment) setEquipmentId(eq.idEquipment);
+            if (eq?.brand) {
+              setSelectedBrand(eq.brand);
+              setCustomBrand(eq.brand);
+            }
+            if (eq?.model) {
+              setSelectedModel(eq.model);
+              setCustomModel(eq.model);
+            }
             if (eq?.year) setEquipmentYear(String(eq.year));
           }
         }
@@ -110,11 +120,121 @@ export default function TipFormPage() {
     };
 
     loadInitialData();
-
     return () => {
       cancelled = true;
     };
   }, [isEditMode, slug]);
+
+  // 2. Marques existantes pour la catégorie choisie
+  useEffect(() => {
+    if (!categoryId) {
+      setBrands([]);
+      setModels([]);
+      return;
+    }
+
+    let cancelled = false;
+    getBrandsByCategory(categoryId)
+      .then((list) => {
+        if (!cancelled) setBrands(list);
+      })
+      .catch(() => {
+        if (!cancelled) setBrands([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [categoryId]);
+
+  const activeBrandValue = isNewBrand ? customBrand.trim() : selectedBrand.trim();
+
+  // 3. Modèles existants pour la catégorie + la marque choisie
+  useEffect(() => {
+    if (!categoryId || !activeBrandValue || isNewBrand) {
+      setModels([]);
+      return;
+    }
+
+    let cancelled = false;
+    getModelsByCategoryAndBrand(categoryId, activeBrandValue)
+      .then((list) => {
+        if (!cancelled) setModels(list);
+      })
+      .catch(() => {
+        if (!cancelled) setModels([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [categoryId, activeBrandValue, isNewBrand]);
+
+  // 4. Si marque existante + modèle existant sélectionnés, récupérer l'équipement en base
+  useEffect(() => {
+    const cleanBrand = selectedBrand.trim();
+    const cleanModel = selectedModel.trim();
+
+    if (!categoryId || isNewBrand || isNewModel || !cleanBrand || !cleanModel) {
+      return;
+    }
+
+    let cancelled = false;
+    findEquipmentByCriteria(categoryId, cleanBrand, cleanModel)
+      .then((match) => {
+        if (!cancelled && match?.idEquipment) {
+          setEquipmentId(match.idEquipment);
+        }
+      })
+      .catch(() => {
+        // Si non trouvé, le backend créera l'équipement via marque/modèle
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [categoryId, selectedBrand, selectedModel, isNewBrand, isNewModel]);
+
+  const handleCategoryChange = (newCatId: number) => {
+    setCategoryId(newCatId);
+    setEquipmentId(undefined);
+    setSelectedBrand("");
+    setCustomBrand("");
+    setIsNewBrand(false);
+    setSelectedModel("");
+    setCustomModel("");
+    setIsNewModel(false);
+    setEquipmentYear("");
+  };
+
+  const handleBrandSelectChange = (val: string) => {
+    setEquipmentId(undefined);
+    setSelectedModel("");
+    setCustomModel("");
+    setIsNewModel(false);
+
+    if (val === OTHER_VALUE) {
+      setIsNewBrand(true);
+      setSelectedBrand("");
+      setIsNewModel(true);
+    } else {
+      setIsNewBrand(false);
+      setSelectedBrand(val);
+      setCustomBrand("");
+    }
+  };
+
+  const handleModelSelectChange = (val: string) => {
+    setEquipmentId(undefined);
+    if (val === OTHER_VALUE) {
+      setIsNewModel(true);
+      setSelectedModel("");
+    } else {
+      setIsNewModel(false);
+      setSelectedModel(val);
+      setCustomModel("");
+    }
+  };
 
   const canEditExisting =
     !isEditMode ||
@@ -133,7 +253,7 @@ export default function TipFormPage() {
     for (const file of selectedFiles) {
       if (!ALLOWED_MIME_TYPES.includes(file.type)) {
         setUploadError(
-          `Format non pris en charge pour "${file.name}" (JPG, PNG, WEBP ou GIF uniquement).`,
+          `Format non pris en charge pour "${file.name}" (JPG, PNG, WEBP ou GIF uniquement).`
         );
         continue;
       }
@@ -156,7 +276,7 @@ export default function TipFormPage() {
       setMediaUrls((prev) => [...prev, ...uploadedUrls]);
     } catch (err) {
       setUploadError(
-        err instanceof Error ? err.message : "Impossible d'importer la photo sur Cloudinary.",
+        err instanceof Error ? err.message : "Impossible d'importer la photo sur Cloudinary."
       );
     } finally {
       setUploadingMedia(false);
@@ -196,7 +316,17 @@ export default function TipFormPage() {
       return;
     }
 
+    const finalBrand = (isNewBrand ? customBrand : selectedBrand).trim();
+    const finalModel = (isNewModel || isNewBrand ? customModel : selectedModel).trim();
+
+    if ((finalBrand && !finalModel) || (!finalBrand && finalModel)) {
+      setError("Veuillez renseigner à la fois la marque et le modèle, ou laisser les deux vides.");
+      return;
+    }
+
     const parsedYear = equipmentYear.trim() ? Number(equipmentYear.trim()) : undefined;
+    const hasBrandAndModel = Boolean(finalBrand && finalModel);
+    const usingExistingById = Boolean(equipmentId && !isNewBrand && !isNewModel);
 
     const payload: TipCreate = {
       title: title.trim(),
@@ -204,10 +334,11 @@ export default function TipFormPage() {
       content: content.trim(),
       categoryId,
       userId: isEditMode ? (editingTip?.authorId ?? currentUserId) : currentUserId,
-      equipmentId,
-      equipmentBrand: equipmentBrand.trim() || undefined,
-      equipmentModel: equipmentModel.trim() || undefined,
-      equipmentYear: parsedYear && !Number.isNaN(parsedYear) ? parsedYear : undefined,
+      equipmentId: usingExistingById ? equipmentId : undefined,
+      equipmentBrand: !usingExistingById && hasBrandAndModel ? finalBrand : undefined,
+      equipmentModel: !usingExistingById && hasBrandAndModel ? finalModel : undefined,
+      equipmentYear:
+        hasBrandAndModel && parsedYear && !Number.isNaN(parsedYear) ? parsedYear : undefined,
       youtubeUrl: youtubeUrl.trim() || undefined,
       mediaUrls: mediaUrls.length > 0 ? mediaUrls : undefined,
     };
@@ -291,7 +422,7 @@ export default function TipFormPage() {
           {categories.length > 0 ? (
             <select
               value={categoryId}
-              onChange={(e) => setCategoryId(Number(e.target.value))}
+              onChange={(e) => handleCategoryChange(Number(e.target.value))}
               className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-blue-500 focus:bg-white"
             >
               {categories.map((cat) => (
@@ -305,7 +436,7 @@ export default function TipFormPage() {
               type="number"
               min={1}
               value={categoryId || ""}
-              onChange={(e) => setCategoryId(Number(e.target.value))}
+              onChange={(e) => handleCategoryChange(Number(e.target.value))}
               placeholder="ID de catégorie (ex: 1)"
               className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-blue-500 focus:bg-white"
             />
@@ -363,28 +494,72 @@ export default function TipFormPage() {
           <div className="text-xs font-bold uppercase tracking-wider text-slate-600">
             Équipement concerné (optionnel)
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input
-              type="text"
-              value={equipmentBrand}
-              onChange={(e) => setEquipmentBrand(e.target.value)}
-              placeholder="Marque (ex: Volkswagen)"
-              className="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-blue-500 focus:bg-white"
-            />
-            <input
-              type="text"
-              value={equipmentModel}
-              onChange={(e) => setEquipmentModel(e.target.value)}
-              placeholder="Modèle (ex: Golf 7)"
-              className="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-blue-500 focus:bg-white"
-            />
-            <input
-              type="number"
-              value={equipmentYear}
-              onChange={(e) => setEquipmentYear(e.target.value)}
-              placeholder="Année (ex: 2016)"
-              className="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-blue-500 focus:bg-white"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+            {/* MARQUE */}
+            <div className="space-y-2">
+              <select
+                value={isNewBrand ? OTHER_VALUE : selectedBrand}
+                onChange={(e) => handleBrandSelectChange(e.target.value)}
+                className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-blue-500 focus:bg-white"
+              >
+                <option value="">-- Choisir une marque --</option>
+                {brands.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+                <option value={OTHER_VALUE}>+ Autre (Créer une marque)</option>
+              </select>
+
+              {isNewBrand && (
+                <input
+                  type="text"
+                  value={customBrand}
+                  onChange={(e) => setCustomBrand(e.target.value)}
+                  placeholder="Marque (ex: Volkswagen)"
+                  className="w-full px-3.5 py-2 bg-white border border-blue-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-blue-500"
+                />
+              )}
+            </div>
+
+            {/* MODÈLE */}
+            <div className="space-y-2">
+              <select
+                value={isNewModel || isNewBrand ? OTHER_VALUE : selectedModel}
+                disabled={!isNewBrand && !selectedBrand}
+                onChange={(e) => handleModelSelectChange(e.target.value)}
+                className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 disabled:opacity-50 focus:outline-none focus:border-blue-500 focus:bg-white"
+              >
+                <option value="">-- Choisir un modèle --</option>
+                {models.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+                <option value={OTHER_VALUE}>+ Autre (Créer un modèle)</option>
+              </select>
+
+              {(isNewModel || isNewBrand) && (
+                <input
+                  type="text"
+                  value={customModel}
+                  onChange={(e) => setCustomModel(e.target.value)}
+                  placeholder="Modèle (ex: Golf 7)"
+                  className="w-full px-3.5 py-2 bg-white border border-blue-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-blue-500"
+                />
+              )}
+            </div>
+
+            {/* ANNÉE */}
+            <div>
+              <input
+                type="number"
+                value={equipmentYear}
+                onChange={(e) => setEquipmentYear(e.target.value)}
+                placeholder="Année (ex: 2016)"
+                className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-blue-500 focus:bg-white"
+              />
+            </div>
           </div>
         </div>
 

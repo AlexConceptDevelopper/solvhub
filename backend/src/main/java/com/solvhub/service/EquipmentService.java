@@ -59,10 +59,9 @@ public class EquipmentService {
         return equipmentRepository.findModelsByCategoryIdAndBrand(categoryId, brand);
     }
 
-
     public EquipmentDTO createEquipment(Integer idCategory, String brand, String model, Integer year) {
-        String cleanBrand = brand != null ? brand.trim() : "";
-        String cleanModel = model != null ? model.trim() : "";
+        String cleanBrand = normalizeText(brand);
+        String cleanModel = normalizeText(model);
 
         // Note: Si tu veux que l'année soit prise en compte dans la recherche de
         // doublon,
@@ -124,5 +123,11 @@ public class EquipmentService {
             throw new ResourceNotFoundException("Équipement introuvable avec l'id : " + id);
         }
         equipmentRepository.deleteById(id);
+    }
+
+    private String normalizeText(String value) {
+        if (value == null)
+            return "";
+        return value.trim().replaceAll("\\s+", " ");
     }
 }
